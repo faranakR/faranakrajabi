@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Faranak & Nick Daily Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one ledger-style sheet. Time blocks run down the left edge,
+   each person owns a four-column band (task, done, estimate, actual). */
+:root {
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --ink: #1c2230;
+  --muted: #667085;
+  --line: #d8dce4;
+  --head: #eaedf2;
+  --f: #a3306f;
+  --f-tint: #f4c9de;
+  --f-bg: #fdf0f6;
+  --n: #0d757b;
+  --n-tint: #bde4e5;
+  --n-bg: #eaf7f7;
+  --warn: #b4540a;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #13161c;
+    --surface: #1a1e26;
+    --ink: #e6e9ef;
+    --muted: #98a2b3;
+    --line: #2f3542;
+    --head: #222732;
+    --f: #e78fc2;
+    --f-tint: #532c47;
+    --f-bg: #2b1c27;
+    --n: #63cbcf;
+    --n-tint: #1d4b4f;
+    --n-bg: #152a2c;
+    --warn: #f0a35e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13161c;
+  --surface: #1a1e26;
+  --ink: #e6e9ef;
+  --muted: #98a2b3;
+  --line: #2f3542;
+  --head: #222732;
+  --f: #e78fc2;
+  --f-tint: #532c47;
+    --f-bg: #2b1c27;
+  --n: #63cbcf;
+  --n-tint: #1d4b4f;
+    --n-bg: #152a2c;
+  --warn: #f0a35e;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 24px 16px 40px;
+}
+.page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+h1 {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 700; letter-spacing: -0.01em;
+  margin: 0; text-wrap: balance;
+}
+.date { color: var(--muted); margin: 2px 0 0; font-size: 15px; }
+.nav { display: flex; gap: 6px; align-items: center; }
+.nav button {
+  font: inherit; font-weight: 500; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  min-width: 36px; height: 36px; padding: 0 12px; cursor: pointer;
+}
+.nav button:hover:not(:disabled) { border-color: var(--muted); }
+.nav button:disabled { color: var(--muted); cursor: default; opacity: .6; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+.status { margin: 0; font-size: 13px; color: var(--muted); min-height: 18px; }
+.status.warn { color: var(--warn); font-weight: 500; }
+
+.sheet-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+table { border-collapse: collapse; width: 100%; min-width: 900px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+col.c-block { width: 112px; }
+col.c-pct { width: 78px; }
+col.c-time { width: 88px; }
+
+th, td { border: 1px solid var(--line); padding: 0; height: 38px; }
+tr > :first-child { border-left: 0; }
+tr > :last-child { border-right: 0; }
+thead tr:first-child th { border-top: 0; }
+tfoot td { border-bottom: 0; }
+
+thead th.person {
+  font-family: var(--font-display); font-size: 19px; font-weight: 700;
+  text-align: left; padding: 10px 12px; height: auto;
+}
+th.person.f { background: var(--f-tint); color: var(--f); border-bottom: 3px solid var(--f); }
+th.person.n { background: var(--n-tint); color: var(--n); border-bottom: 3px solid var(--n); }
+thead th.corner { background: var(--head); }
+thead th.label {
+  background: var(--head); color: var(--muted);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+  text-align: left; padding: 0 10px; height: 30px;
+}
+thead th.label.num { text-align: right; }
+
+/* the divider between Faranak's band and Nick's */
+.band-start { border-left: 3px solid var(--line); }
+
+th.block {
+  background: var(--head); text-align: left; vertical-align: top;
+  padding: 10px 10px; font-weight: 600;
+}
+th.block .hours { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+tbody tr.block-first > * { border-top: 2px solid var(--muted); }
+
+td input {
+  font: inherit; color: inherit; background: transparent; border: 0;
+  width: 100%; height: 37px; padding: 0 10px; min-width: 0;
+}
+td input::placeholder { color: var(--muted); opacity: .75; }
+td input:disabled, td input:read-only { cursor: default; }
+td.task .wrap { display: flex; align-items: center; }
+td.task .del {
+  flex: none; width: 28px; height: 28px; margin-right: 4px;
+  border: 0; border-radius: 4px; background: transparent; color: var(--muted);
+  font-size: 18px; line-height: 1; cursor: pointer; opacity: 0;
+}
+td.task:hover .del, td.task:focus-within .del { opacity: 1; }
+td.task .del:hover { background: var(--head); color: var(--ink); }
+@media (hover: none) { td.task .del { opacity: .7; } }
+td.task.done input, td.task.done .fixed { color: var(--muted); text-decoration: line-through; }
+td.task .fixed { display: block; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+tr.routine-row td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
+tr.routine-row td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
+tfoot td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
+tfoot td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
+
+td.pct { position: relative; background-image: linear-gradient(to right, var(--fill) var(--p, 0%), transparent var(--p, 0%)); }
+td.pct.f { --fill: var(--f-tint); }
+td.pct.n { --fill: var(--n-tint); }
+td.pct input { text-align: right; padding-right: 24px; }
+td.pct .unit { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 13px; }
+td.time input { text-align: right; }
+td.time.over input { color: var(--warn); font-weight: 600; }
+td.f { background-color: var(--f-bg); --pc: var(--f); }
+td.n { background-color: var(--n-bg); --pc: var(--n); }
+
+/* weekly big picture */
+tr.band-row td.bandcell { padding: 8px 12px; height: auto; }
+tr.band-row td.bandcell.f { background-color: var(--f-tint); color: var(--f); }
+tr.band-row td.bandcell.n { background-color: var(--n-tint); color: var(--n); }
+td.bandcell strong { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
+td.bandcell .sub { margin-left: 10px; font-size: 13px; color: var(--ink); opacity: .75; }
+th.block .toggle {
+  display: block; margin-top: 6px; padding: 0; border: 0; background: none;
+  font: inherit; font-size: 12px; font-weight: 500; color: var(--muted);
+  text-decoration: underline; cursor: pointer;
+}
+th.block .toggle:hover { color: var(--ink); }
+th.block.cat { vertical-align: top; }
+tbody tr.cat-first > * { border-top: 2px solid var(--line); }
+.progwrap { display: flex; align-items: center; gap: 8px; height: 37px; padding: 0 8px 0 10px; }
+.boxes { display: flex; gap: 4px; }
+.box {
+  width: 18px; height: 18px; padding: 0; cursor: pointer;
+  border: 1.5px solid var(--pc); border-radius: 4px; background: var(--surface);
+}
+.box.on { background: var(--pc); }
+.box:disabled { cursor: default; }
+.box:focus-visible { outline-offset: 2px; }
+.progwrap .count { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+td input.target {
+  width: 30px; height: 26px; padding: 0 2px; text-align: center; flex: none;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
+}
+
+tfoot td { background: var(--head); font-weight: 600; padding: 0 10px; height: 40px; }
+tfoot td.num { text-align: right; }
+tfoot td.first { font-weight: 600; }
+tfoot td.over { color: var(--warn); }
+tfoot .count { font-weight: 400; color: var(--muted); }
+
+.login { max-width: 360px; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 16px; }
+.login form {
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px;
+}
+.login label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.login input {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; height: 40px; padding: 0 10px;
+}
+.login button {
+  font: inherit; font-weight: 600; height: 40px; border: 0; border-radius: 6px; cursor: pointer;
+  background: var(--ink); color: var(--bg);
+}
+.login button:disabled { opacity: .6; cursor: default; }
+.login .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--warn); font-weight: 500; }
+.setup { max-width: 60ch; margin: 12vh auto 0; }
+[hidden] { display: none !important; }
+
+.hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 65ch; }
+
+@media (max-width: 520px) {
+  h1 { font-size: 23px; }
+  body { padding-top: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     Firebase web app config for the faranak-nick-schedule project.
+     These values identify the project; they are not a password.
+     ============================================================ -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCBcJl9-PYGzbC8FuHMm3U7M_7wxg2ATes",
+  authDomain: "faranak-nick-schedule.firebaseapp.com",
+  projectId: "faranak-nick-schedule",
+  storageBucket: "faranak-nick-schedule.firebasestorage.app",
+  messagingSenderId: "828056715755",
+  appId: "1:828056715755:web:4dad8fec985a16ab4e19ae"
+};
+</script>
+
+<main class="setup" id="setup" hidden>
+  <h1>Almost there</h1>
+  <p>This page still needs its Firebase config. Open this file, find FIREBASE_CONFIG near the top, and paste in the values from your Firebase project settings.</p>
+</main>
+
+<main class="login" id="login" hidden>
+  <h1>Daily Schedule</h1>
+  <form id="login-form">
+    <label for="login-email">Email
+      <input id="login-email" type="email" autocomplete="username" required>
+    </label>
+    <label for="login-pass">Password
+      <input id="login-pass" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit" id="login-btn">Sign in</button>
+    <p class="err" id="login-err" role="alert"></p>
+  </form>
+</main>
+
+<div class="page" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1>Daily Schedule</h1>
+      <p class="date" id="date-label"></p>
+    </div>
+    <div class="nav">
+      <button type="button" id="btn-prev" aria-label="Previous day">&#8249;</button>
+      <button type="button" id="btn-today">Today</button>
+      <button type="button" id="btn-next" aria-label="Next day">&#8250;</button>
+      <button type="button" id="btn-out">Sign out</button>
+    </div>
+  </header>
+
+  <p class="status" id="status" role="status">Connecting…</p>
+
+  <div class="sheet-wrap">
+    <table id="sheet">
+      <colgroup>
+        <col class="c-block">
+        <col><col class="c-pct"><col class="c-time"><col class="c-time">
+        <col><col class="c-pct"><col class="c-time"><col class="c-time">
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="corner" rowspan="2"></th>
+          <th class="person f band-start" colspan="4" scope="colgroup">Faranak</th>
+          <th class="person n band-start" colspan="4" scope="colgroup">Nick</th>
+        </tr>
+        <tr>
+          <th class="label band-start" scope="col">Task</th>
+          <th class="label num" scope="col">Done</th>
+          <th class="label num" scope="col">Est.</th>
+          <th class="label num" scope="col">Actual</th>
+          <th class="label band-start" scope="col">Task</th>
+          <th class="label num" scope="col">Done</th>
+          <th class="label num" scope="col">Est.</th>
+          <th class="label num" scope="col">Actual</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="totals"></tfoot>
+    </table>
+  </div>
+
+  <p class="hint">Weekly goals stay on the list every week. Tick a box each time you do one, and the boxes clear every Sunday. Each daily section starts with a fixed routine row. Type a task in any empty row below it and press Enter. Times accept 45m, 1h 30m, 1:30 or 1.5h. A plain number counts as minutes.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var PEOPLE = [
+    { id: "faranak", name: "Faranak", cls: "f" },
+    { id: "nick", name: "Nick", cls: "n" }
+  ];
+  var BLOCKS = [
+    { id: "morning", name: "Morning", hours: "6 am – 12 pm" },
+    { id: "afternoon", name: "Afternoon", hours: "12 – 6 pm" },
+    { id: "evening", name: "Evening", hours: "6 – 10 pm" }
+  ];
+
+  var ROUTINES = { morning: "Morning routine", afternoon: "Lunch", evening: "Night routine" };
+  var MIN_ROWS = 5;
+  var CATS = [
+    { id: "personal", name: "Personal" },
+    { id: "learning", name: "Learning" },
+    { id: "mornings", name: "Mornings" },
+    { id: "work", name: "Work" },
+    { id: "workout", name: "Workout" }
+  ];
+  var MAX_TARGET = 7;
+  function routineId(p, b) { return day + "-" + p + "-" + b; }
+
+  var rowsEl = document.getElementById("rows");
+  var totalsEl = document.getElementById("totals");
+  var statusEl = document.getElementById("status");
+  var dateEl = document.getElementById("date-label");
+  var btnToday = document.getElementById("btn-today");
+
+  var db = null;
+  var mode = "connecting"; // connecting | live | local
+  var canWrite = true;
+  var tasks = [];
+  var viewDate = new Date();
+  var day = dayKey(viewDate);
+  var unsub = null;
+  var loadTimer = null;
+  var focusAfter = null;
+  var renderQueued = false;
+  var localSeq = 0;
+  var chains = {};
+  var stickyStatus = null;
+  var goals = [];
+  var weekCounts = { faranak: {}, nick: {} };
+  var week = weekKey(viewDate);
+  var unsubWeek = null;
+  var unsubGoals = null;
+  var signedIn = false;
+  var weekHidden = false;
+  try { weekHidden = localStorage.getItem("weekHidden") === "1"; } catch (e) {}
+
+  /* ---------- helpers ---------- */
+  function dayKey(d) {
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd;
+  }
+  function weekStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()); }
+  function weekKey(d) { return dayKey(weekStart(d)); }
+  function weekLabel() {
+    var a = weekStart(viewDate), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
+    var o = { month: "short", day: "numeric" };
+    return a.toLocaleDateString(undefined, o) + " – " + b.toLocaleDateString(undefined, o);
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+
+  // Returns minutes, null for empty, or NaN when the text is not a time.
+  function parseTime(text) {
+    var s = String(text).trim().toLowerCase();
+    if (!s) return null;
+    var m;
+    if ((m = s.match(/^(\d+):(\d{1,2})$/))) return (+m[1]) * 60 + (+m[2]);
+    if ((m = s.match(/^(\d+)$/))) return +m[1];
+    if ((m = s.match(/^(\d*\.\d+|\d+\.\d*)$/))) return Math.round(parseFloat(m[1]) * 60);
+    if ((m = s.match(/^(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*(?:m(?:in(?:ute)?s?)?)?)?$/)) && (m[1] || m[2])) {
+      return Math.round((m[1] ? parseFloat(m[1]) * 60 : 0) + (m[2] ? +m[2] : 0));
+    }
+    return NaN;
+  }
+  function fmtTime(min) {
+    if (min == null) return "";
+    var h = Math.floor(min / 60), m = min % 60;
+    if (!h) return m + "m";
+    return h + "h" + (m ? " " + m + "m" : "");
+  }
+
+  function setStatus(text, warn) {
+    statusEl.textContent = text;
+    statusEl.className = "status" + (warn ? " warn" : "");
+  }
+  function defaultStatus() {
+    if (stickyStatus) return setStatus(stickyStatus, true);
+    if (mode === "connecting") return setStatus("Connecting…");
+    if (!canWrite) return setStatus("You can view this schedule but not change it.", true);
+    setStatus("Changes save automatically and show up for both of you.");
+  }
+
+  /* ---------- data ---------- */
+  function subscribe() {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(loadTimer);
+    tasks = [];
+    queueRender();
+    if (!db) return;
+    var forDay = day;
+    loadTimer = setTimeout(function () {
+      setStatus("Your saved tasks can't be reached yet. Still trying.", true);
+    }, 10000);
+    unsub = db.collection("tasks").where("day", "==", forDay).onSnapshot(function (snap) {
+      if (forDay !== day) return;
+      tasks = snap.docs.map(function (d) {
+        var o = d.data() || {};
+        return { id: d.id, person: o.person, block: o.block, title: o.title, pct: o.pct, est: o.est, act: o.act, order: o.order, routine: o.routine === true };
+      });
+      if (!snap.metadata.fromCache) { clearTimeout(loadTimer); defaultStatus(); }
+      queueRender();
+    }, dead);
+  }
+
+  function dead(e) {
+    clearTimeout(loadTimer);
+    if (!signedIn) return;
+    canWrite = false;
+    stickyStatus = e && e.code === "permission-denied"
+      ? "This account is not on the schedule's access list. Check that its user ID is in the Firestore rules."
+      : "The connection to your saved tasks was lost. Reload the page to reconnect.";
+    defaultStatus();
+    queueRender();
+  }
+  function subscribeGoals() {
+    if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+    unsubGoals = db.collection("goals").onSnapshot(function (snap) {
+      goals = snap.docs.map(function (d) {
+        var o = d.data() || {};
+        return { id: d.id, person: o.person, cat: o.cat, title: o.title, target: o.target, order: o.order };
+      });
+      queueRender();
+    }, dead);
+  }
+  function subscribeWeek() {
+    if (unsubWeek) { unsubWeek(); unsubWeek = null; }
+    weekCounts = { faranak: {}, nick: {} };
+    queueRender();
+    if (!db) return;
+    var forWeek = week;
+    unsubWeek = db.collection("weeks").where("week", "==", forWeek).onSnapshot(function (snap) {
+      if (forWeek !== week) return;
+      var wc = { faranak: {}, nick: {} };
+      snap.docs.forEach(function (d) {
+        var o = d.data() || {};
+        if (!wc.hasOwnProperty(o.person) || !o.counts || typeof o.counts !== "object") return;
+        for (var k in o.counts) if (num(o.counts[k]) != null) wc[o.person][k] = o.counts[k];
+      });
+      weekCounts = wc;
+      queueRender();
+    }, dead);
+  }
+  function findGoal(id) {
+    for (var i = 0; i < goals.length; i++) if (goals[i].id === id) return goals[i];
+    return null;
+  }
+  function goalTarget(g) { return clamp(Math.round(num(g.target) || 1), 1, MAX_TARGET); }
+  function goalCount(g) { return clamp(Math.round(num(weekCounts[g.person] && weekCounts[g.person][g.id]) || 0), 0, goalTarget(g)); }
+  function setCount(person, goalId, n) {
+    var counts = {}, old = weekCounts[person] || {};
+    goals.forEach(function (g) { if (g.person === person && old[g.id]) counts[g.id] = old[g.id]; });
+    if (n > 0) counts[goalId] = n; else delete counts[goalId];
+    weekCounts[person] = counts;
+    if (mode === "live") {
+      var id = week + "-" + person, data = { week: week, person: person, counts: counts };
+      queueWrite("week-" + id, function () { return db.doc("weeks/" + id).set(data); });
+    }
+    queueRender();
+  }
+  function addGoal(person, cat, title) {
+    var data = { person: person, cat: cat, title: title, target: 1, order: Date.now() };
+    var id;
+    if (mode === "live") {
+      var ref = db.collection("goals").doc();
+      id = ref.id;
+      queueWrite(id, function () { return ref.set(data); });
+    } else {
+      id = "local" + (++localSeq);
+      data.id = id;
+      goals.push(data);
+    }
+    focusAfter = "g:" + id + ":target";
+    queueRender();
+  }
+  function updateGoal(id, patch) {
+    if (mode === "live") {
+      queueWrite(id, function () { return db.doc("goals/" + id).update(patch); });
+    } else {
+      var g = findGoal(id);
+      if (g) for (var k in patch) g[k] = patch[k];
+      queueRender();
+    }
+  }
+  function deleteGoal(id) {
+    if (mode === "live") {
+      queueWrite(id, function () { return db.doc("goals/" + id).delete(); });
+    } else {
+      goals = goals.filter(function (g) { return g.id !== id; });
+      queueRender();
+    }
+  }
+
+  function onWriteError(e) {
+    if (e && e.code === "permission-denied") {
+      setStatus("This account is not allowed to change the schedule.", true);
+    } else if (e && e.code === "invalid_argument") {
+      canWrite = false;
+      defaultStatus();
+      queueRender();
+    } else if (e && e.code === "quota_exceeded") {
+      setStatus("The schedule is full. Delete some old tasks to add new ones.", true);
+    } else {
+      setStatus("That change could not be saved. Try it again in a moment.", true);
+    }
+  }
+  function queueWrite(id, fn) {
+    var p = (chains[id] || Promise.resolve()).then(fn).then(null, onWriteError);
+    chains[id] = p;
+    return p;
+  }
+
+  function addTask(person, block, title) {
+    var data = { day: day, person: person, block: block, title: title, pct: 0, est: null, act: null, order: Date.now() };
+    var id;
+    if (mode === "live") {
+      var ref = db.collection("tasks").doc();
+      id = ref.id;
+      queueWrite(id, function () { return ref.set(data); });
+    } else {
+      id = "local" + (++localSeq);
+      data.id = id;
+      tasks.push(data);
+    }
+    focusAfter = id + ":est";
+    queueRender();
+  }
+  function updateTask(id, patch) {
+    if (mode === "live") {
+      queueWrite(id, function () { return db.doc("tasks/" + id).update(patch); });
+    } else {
+      var t = find(id);
+      if (t) for (var k in patch) t[k] = patch[k];
+      queueRender();
+    }
+  }
+  function saveRoutine(id, who, patch) {
+    var parts = who.split(":"), t = find(id) || {};
+    var data = {
+      day: day, person: parts[0], block: parts[1], title: ROUTINES[parts[1]], routine: true, order: 0,
+      pct: Math.max(0, Math.min(100, num(t.pct) || 0)), est: num(t.est), act: num(t.act)
+    };
+    for (var k in patch) data[k] = patch[k];
+    if (mode === "live") {
+      queueWrite(id, function () { return db.doc("tasks/" + id).set(data); });
+    } else {
+      data.id = id;
+      tasks = tasks.filter(function (x) { return x.id !== id; });
+      tasks.push(data);
+      queueRender();
+    }
+  }
+  function deleteTask(id) {
+    if (mode === "live") {
+      queueWrite(id, function () { return db.doc("tasks/" + id).delete(); });
+    } else {
+      tasks = tasks.filter(function (t) { return t.id !== id; });
+      queueRender();
+    }
+  }
+  function find(id) {
+    for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return tasks[i];
+    return null;
+  }
+
+  /* ---------- render ---------- */
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    setTimeout(function () { renderQueued = false; render(); }, 0);
+  }
+
+  function cellsFor(p, block, list, i, editable) {
+    var band = " band-start";
+    var empties = '<td class="' + p.cls + '"></td><td class="' + p.cls + '"></td><td class="' + p.cls + '"></td>';
+    if (i < list.length) {
+      var t = list[i];
+      var pct = Math.max(0, Math.min(100, num(t.pct) || 0));
+      var est = num(t.est), act = num(t.act);
+      var over = est != null && act != null && act > est;
+      var ro = editable ? "" : " readonly";
+      var key = esc(t.id);
+      return '<td class="task ' + p.cls + band + (pct >= 100 ? " done" : "") + '"><div class="wrap">' +
+          '<input id="i-' + key + '-title" data-k="' + key + ':title" value="' + esc(t.title) + '" aria-label="' + p.name + ' task"' + ro + '>' +
+          (editable ? '<button type="button" class="del" data-del="' + key + '" aria-label="Delete task ' + esc(t.title) + '">&times;</button>' : "") +
+        '</div></td>' +
+        '<td class="pct ' + p.cls + '" style="--p:' + pct + '%"><input id="i-' + key + '-pct" data-k="' + key + ':pct" value="' + pct + '" inputmode="numeric" aria-label="Percent done"' + ro + '><span class="unit">%</span></td>' +
+        '<td class="time ' + p.cls + '"><input id="i-' + key + '-est" data-k="' + key + ':est" value="' + fmtTime(est) + '" placeholder="–" aria-label="Estimated time"' + ro + '></td>' +
+        '<td class="time ' + p.cls + (over ? " over" : "") + '"><input id="i-' + key + '-act" data-k="' + key + ':act" value="' + fmtTime(act) + '" placeholder="–" aria-label="Actual time spent"' + ro + '></td>';
+    }
+    if (i >= list.length && editable) {
+      var ak = "add:" + p.id + ":" + block.id + ":" + i;
+      return '<td class="task ' + p.cls + band + '"><input id="i-add-' + p.id + '-' + block.id + '-' + i + '" data-k="' + ak + '" value="" placeholder="' + (i === list.length ? "Add a task" : "") + '" aria-label="Add a ' + block.name.toLowerCase() + ' task for ' + p.name + '"' + (mode === "connecting" ? " disabled" : "") + '></td>' +
+        empties;
+    }
+    return '<td class="' + p.cls + band + '"></td>' + empties;
+  }
+
+  function routineCells(p, block, editable) {
+    var id = routineId(p.id, block.id), t = find(id) || {};
+    var pct = Math.max(0, Math.min(100, num(t.pct) || 0));
+    var est = num(t.est), act = num(t.act);
+    var over = est != null && act != null && act > est;
+    var attrs = ' data-r="' + p.id + ':' + block.id + '"' + (editable && mode !== "connecting" ? "" : " readonly");
+    var name = ROUTINES[block.id];
+    return '<td class="task routine band-start ' + p.cls + (pct >= 100 ? " done" : "") + '"><span class="fixed">' + name + '</span></td>' +
+      '<td class="pct ' + p.cls + '" style="--p:' + pct + '%"><input id="i-' + id + '-pct" data-k="' + id + ':pct" value="' + pct + '" inputmode="numeric" aria-label="' + p.name + ' ' + name + ' percent done"' + attrs + '><span class="unit">%</span></td>' +
+      '<td class="time ' + p.cls + '"><input id="i-' + id + '-est" data-k="' + id + ':est" value="' + fmtTime(est) + '" placeholder="–" aria-label="' + p.name + ' ' + name + ' estimated time"' + attrs + '></td>' +
+      '<td class="time ' + p.cls + (over ? " over" : "") + '"><input id="i-' + id + '-act" data-k="' + id + ':act" value="' + fmtTime(act) + '" placeholder="–" aria-label="' + p.name + ' ' + name + ' actual time spent"' + attrs + '></td>';
+  }
+
+  function goalCells(p, cat, list, i, editable) {
+    if (i < list.length) {
+      var g = list[i], key = esc(g.id), target = goalTarget(g), count = goalCount(g);
+      var ro = editable ? "" : " readonly";
+      var boxes = "";
+      for (var b = 0; b < target; b++) {
+        boxes += '<button type="button" class="box' + (b < count ? " on" : "") + '" data-box="' + key + ':' + p.id + ':' + b + '" aria-pressed="' + (b < count) + '" aria-label="' + esc(g.title) + ', ' + (b + 1) + ' of ' + target + '"' + (editable ? "" : " disabled") + '></button>';
+      }
+      return '<td class="task ' + p.cls + ' band-start' + (count >= target ? " done" : "") + '"><div class="wrap">' +
+          '<input id="i-g-' + key + '-title" data-k="g:' + key + ':title" value="' + esc(g.title) + '" aria-label="' + p.name + ' weekly goal"' + ro + '>' +
+          (editable ? '<button type="button" class="del" data-delgoal="' + key + '" aria-label="Delete weekly goal ' + esc(g.title) + '">&times;</button>' : "") +
+        '</div></td>' +
+        '<td class="prog ' + p.cls + '" colspan="3"><div class="progwrap"><span class="boxes">' + boxes + '</span>' +
+          '<span class="count">' + count + ' /</span>' +
+          '<input class="target" id="i-g-' + key + '-target" data-k="g:' + key + ':target" value="' + target + '" inputmode="numeric" aria-label="Times per week"' + ro + '>' +
+        '</div></td>';
+    }
+    if (i === list.length && editable) {
+      return '<td class="task ' + p.cls + ' band-start"><input id="i-gadd-' + p.id + '-' + cat.id + '" data-k="gadd:' + p.id + ':' + cat.id + '" value="" placeholder="Add a weekly goal" aria-label="Add a ' + cat.name.toLowerCase() + ' goal for ' + p.name + '"' + (mode === "connecting" ? " disabled" : "") + '></td>' +
+        '<td class="' + p.cls + '" colspan="3"></td>';
+    }
+    return '<td class="' + p.cls + ' band-start"></td><td class="' + p.cls + '" colspan="3"></td>';
+  }
+
+  function weekRows(editable) {
+    var html = '<tr class="band-row block-first"><th class="block" scope="row">This week<span class="hours">' + weekLabel() + '</span>' +
+      '<button type="button" class="toggle" id="btn-week" aria-expanded="' + !weekHidden + '">' + (weekHidden ? "Show goals" : "Hide goals") + '</button></th>';
+    PEOPLE.forEach(function (p) {
+      var done = 0, total = 0;
+      goals.forEach(function (g) { if (g.person === p.id) { done += goalCount(g); total += goalTarget(g); } });
+      html += '<td class="bandcell ' + p.cls + ' band-start" colspan="4"><strong>Big picture</strong><span class="sub">' +
+        (total ? done + " of " + total + " done" : "No goals yet") + ' · resets Sunday</span></td>';
+    });
+    html += '</tr>';
+    if (weekHidden) return html;
+    CATS.forEach(function (cat) {
+      var lists = PEOPLE.map(function (p) {
+        var l = goals.filter(function (g) { return g.person === p.id && g.cat === cat.id; });
+        l.sort(function (a, b) { return (num(a.order) || 0) - (num(b.order) || 0) || (a.id < b.id ? -1 : 1); });
+        return l;
+      });
+      var n = Math.max(1, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0));
+      for (var i = 0; i < n; i++) {
+        html += '<tr' + (i === 0 ? ' class="cat-first"' : "") + '>';
+        if (i === 0) html += '<th class="block cat" scope="rowgroup" rowspan="' + n + '">' + cat.name + '</th>';
+        PEOPLE.forEach(function (p, pi) { html += goalCells(p, cat, lists[pi], i, editable); });
+        html += '</tr>';
+      }
+    });
+    return html;
+  }
+
+  function dayBand() {
+    var isToday = day === dayKey(new Date());
+    var html = '<tr class="band-row block-first"><th class="block" scope="row">' + (isToday ? "Today" : viewDate.toLocaleDateString(undefined, { weekday: "long" })) +
+      '<span class="hours">' + viewDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + '</span></th>';
+    PEOPLE.forEach(function (p) {
+      html += '<td class="bandcell ' + p.cls + ' band-start" colspan="4"><strong>Daily schedule</strong></td>';
+    });
+    return html + '</tr>';
+  }
+
+  function render() {
+    var keepBox = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.box : null;
+    // keep whatever the person is typing right now
+    var active = document.activeElement, keep = null;
+    if (active && active.dataset && active.dataset.k && rowsEl.contains(active)) {
+      keep = {
+        k: active.dataset.k,
+        dirty: active.value !== active.defaultValue,
+        value: active.value,
+        s: active.selectionStart, e: active.selectionEnd
+      };
+    }
+
+    var editable = canWrite;
+    var html = "";
+    var sums = {};
+    PEOPLE.forEach(function (p) { sums[p.id] = { n: 0, pct: 0, est: 0, act: 0, hasEst: false, hasAct: false }; });
+
+    html += weekRows(editable) + dayBand();
+
+    BLOCKS.forEach(function (block) {
+      var lists = PEOPLE.map(function (p) {
+        var l = tasks.filter(function (t) { return t.person === p.id && t.block === block.id && !t.routine; });
+        var rt = find(routineId(p.id, block.id)) || {}, rs = sums[p.id];
+        rs.n++; rs.pct += Math.max(0, Math.min(100, num(rt.pct) || 0));
+        if (num(rt.est) != null) { rs.est += rt.est; rs.hasEst = true; }
+        if (num(rt.act) != null) { rs.act += rt.act; rs.hasAct = true; }
+        l.sort(function (a, b) { return (num(a.order) || 0) - (num(b.order) || 0) || (a.id < b.id ? -1 : 1); });
+        l.forEach(function (t) {
+          var s = sums[p.id];
+          s.n++; s.pct += Math.max(0, Math.min(100, num(t.pct) || 0));
+          if (num(t.est) != null) { s.est += t.est; s.hasEst = true; }
+          if (num(t.act) != null) { s.act += t.act; s.hasAct = true; }
+        });
+        return l;
+      });
+      var n = Math.max(MIN_ROWS, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0));
+      html += '<tr class="block-first routine-row"><th class="block" scope="rowgroup" rowspan="' + (n + 1) + '">' + block.name + '<span class="hours">' + block.hours + '</span></th>';
+      PEOPLE.forEach(function (p) { html += routineCells(p, block, editable); });
+      html += '</tr>';
+      for (var i = 0; i < n; i++) {
+        html += '<tr>';
+        PEOPLE.forEach(function (p, pi) { html += cellsFor(p, block, lists[pi], i, editable); });
+        html += '</tr>';
+      }
+    });
+    rowsEl.innerHTML = html;
+
+    var foot = '<tr><td class="first">Day total</td>';
+    PEOPLE.forEach(function (p) {
+      var s = sums[p.id];
+      var over = s.hasEst && s.hasAct && s.act > s.est;
+      foot += '<td class="band-start ' + p.cls + '"><span class="count">' + s.n + (s.n === 1 ? " task" : " tasks") + '</span></td>' +
+        '<td class="num ' + p.cls + '">' + (s.n ? Math.round(s.pct / s.n) + "%" : "–") + '</td>' +
+        '<td class="num ' + p.cls + '">' + (s.hasEst ? fmtTime(s.est) : "–") + '</td>' +
+        '<td class="num ' + p.cls + (over ? " over" : "") + '">' + (s.hasAct ? fmtTime(s.act) : "–") + '</td>';
+    });
+    totalsEl.innerHTML = foot + '</tr>';
+
+    if (keepBox) {
+      var kb = rowsEl.querySelector('[data-box="' + keepBox + '"]');
+      if (kb) kb.focus();
+    }
+    var target = null;
+    if (focusAfter) {
+      target = rowsEl.querySelector('[data-k="' + focusAfter + '"]');
+      if (target) { focusAfter = null; target.focus(); target.select(); return; }
+    }
+    if (keep) {
+      target = rowsEl.querySelector('[data-k="' + keep.k + '"]');
+      if (target) {
+        if (keep.dirty) target.value = keep.value;
+        target.focus();
+        try { target.setSelectionRange(keep.s, keep.e); } catch (e) {}
+      }
+    }
+  }
+
+  function renderDate() {
+    dateEl.textContent = viewDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    btnToday.disabled = day === dayKey(new Date());
+  }
+
+  /* ---------- input handling ---------- */
+  function commit(el) {
+    var k = el.dataset.k;
+    if (!k || !canWrite || mode === "connecting") return;
+    var parts = k.split(":");
+    var value = el.value.trim();
+
+    if (parts[0] === "gadd") {
+      if (value) { el.value = ""; addGoal(parts[1], parts[2], value.slice(0, 300)); }
+      return;
+    }
+    if (parts[0] === "g") {
+      var g = findGoal(parts[1]);
+      if (!g) return;
+      if (parts[2] === "title") {
+        if (!value) { el.value = el.defaultValue; return; }
+        if (value !== g.title) updateGoal(g.id, { title: value.slice(0, 300) });
+      } else {
+        var times = parseInt(value, 10);
+        if (isNaN(times)) { el.value = el.defaultValue; setStatus("Times per week takes a number from 1 to " + MAX_TARGET + ".", true); return; }
+        times = clamp(times, 1, MAX_TARGET);
+        el.value = times;
+        if (times !== g.target) { updateGoal(g.id, { target: times }); defaultStatus(); }
+      }
+      return;
+    }
+    if (parts[0] === "add") {
+      if (value) { el.value = ""; addTask(parts[1], parts[2], value.slice(0, 300)); }
+      return;
+    }
+    var id = parts[0], field = parts[1], t = find(id), who = el.dataset.r;
+    if (!t && who) t = { pct: 0, est: null, act: null };
+    if (!t) return;
+    var save = who ? function (i, patch) { saveRoutine(i, who, patch); } : updateTask;
+
+    if (field === "title") {
+      if (!value) { el.value = el.defaultValue; return; }
+      if (value !== t.title) updateTask(id, { title: value.slice(0, 300) });
+    } else if (field === "pct") {
+      var p = parseInt(value.replace("%", ""), 10);
+      if (value === "") p = 0;
+      if (isNaN(p)) { el.value = el.defaultValue; setStatus("Done takes a number from 0 to 100.", true); return; }
+      p = Math.max(0, Math.min(100, p));
+      el.value = p;
+      if (p !== t.pct) { save(id, { pct: p }); defaultStatus(); }
+    } else {
+      var min = parseTime(value);
+      if (min !== null && isNaN(min)) {
+        el.value = el.defaultValue;
+        setStatus("That time wasn't understood. Try 45m, 1h 30m, 1:30 or 1.5h.", true);
+        return;
+      }
+      if (min !== null) min = Math.min(min, 24 * 60);
+      el.value = fmtTime(min);
+      if (min !== num(t[field])) { var patch = {}; patch[field] = min; save(id, patch); defaultStatus(); }
+    }
+  }
+
+  rowsEl.addEventListener("change", function (ev) {
+    if (ev.target.tagName === "INPUT") commit(ev.target);
+  });
+  rowsEl.addEventListener("keydown", function (ev) {
+    var el = ev.target;
+    if (el.tagName !== "INPUT") return;
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (/^g?add:/.test(el.dataset.k)) { commit(el); }
+      else el.blur();
+    } else if (ev.key === "Escape") {
+      el.value = el.defaultValue;
+      el.blur();
+    }
+  });
+  rowsEl.addEventListener("click", function (ev) {
+    if (!ev.target.closest) return;
+    var b = ev.target.closest("[data-del]");
+    if (b && canWrite) return deleteTask(b.dataset.del);
+    b = ev.target.closest("[data-delgoal]");
+    if (b && canWrite) return deleteGoal(b.dataset.delgoal);
+    b = ev.target.closest("[data-box]");
+    if (b && canWrite && mode !== "connecting") {
+      var bp = b.dataset.box.split(":"), g = findGoal(bp[0]);
+      if (!g) return;
+      var n = +bp[2] + 1;
+      return setCount(bp[1], g.id, goalCount(g) === n ? n - 1 : n);
+    }
+    if (ev.target.closest("#btn-week")) {
+      weekHidden = !weekHidden;
+      try { localStorage.setItem("weekHidden", weekHidden ? "1" : "0"); } catch (e) {}
+      queueRender();
+    }
+  });
+
+  function shiftDay(n) {
+    if (n === 0) viewDate = new Date();
+    else viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate() + n);
+    day = dayKey(viewDate);
+    renderDate();
+    var newWeek = weekKey(viewDate), weekChanged = newWeek !== week;
+    week = newWeek;
+    if (mode === "live") { subscribe(); if (weekChanged) subscribeWeek(); }
+    else { tasks = []; if (weekChanged) weekCounts = { faranak: {}, nick: {} }; queueRender(); }
+  }
+  document.getElementById("btn-prev").addEventListener("click", function () { shiftDay(-1); });
+  document.getElementById("btn-next").addEventListener("click", function () { shiftDay(1); });
+  btnToday.addEventListener("click", function () { shiftDay(0); });
+
+  /* ---------- start ---------- */
+  renderDate();
+  render();
+
+  var appEl = document.getElementById("app");
+  var loginEl = document.getElementById("login");
+  var loginForm = document.getElementById("login-form");
+  var loginErr = document.getElementById("login-err");
+  var loginBtn = document.getElementById("login-btn");
+
+  var cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || cfg.apiKey === "PASTE_HERE" || typeof firebase === "undefined") {
+    document.getElementById("setup").hidden = false;
+    return;
+  }
+  firebase.initializeApp(cfg);
+  var auth = firebase.auth();
+  db = firebase.firestore();
+
+  auth.onAuthStateChanged(function (user) {
+    if (user) {
+      signedIn = true;
+      mode = "live";
+      canWrite = true;
+      stickyStatus = null;
+      loginEl.hidden = true;
+      appEl.hidden = false;
+      defaultStatus();
+      subscribe();
+      subscribeGoals();
+      subscribeWeek();
+    } else {
+      signedIn = false;
+      mode = "connecting";
+      if (unsub) { unsub(); unsub = null; }
+      if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+      if (unsubWeek) { unsubWeek(); unsubWeek = null; }
+      clearTimeout(loadTimer);
+      tasks = []; goals = []; weekCounts = { faranak: {}, nick: {} };
+      queueRender();
+      appEl.hidden = true;
+      loginEl.hidden = false;
+    }
+  });
+
+  loginForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    loginErr.textContent = "";
+    loginBtn.disabled = true;
+    auth.signInWithEmailAndPassword(
+      document.getElementById("login-email").value.trim(),
+      document.getElementById("login-pass").value
+    ).then(function () {
+      document.getElementById("login-pass").value = "";
+    }, function (e) {
+      var c = e && e.code;
+      if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-email") {
+        loginErr.textContent = "That email and password don't match.";
+      } else if (c === "auth/too-many-requests") {
+        loginErr.textContent = "Too many attempts. Wait a few minutes and try again.";
+      } else {
+        loginErr.textContent = "Couldn't sign in. Check your connection and try again.";
+      }
+    }).then(function () { loginBtn.disabled = false; });
+  });
+  document.getElementById("btn-out").addEventListener("click", function () { auth.signOut(); });
+})();
+</script>
+</body>
+</html>
