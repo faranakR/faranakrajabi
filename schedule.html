@@ -25,6 +25,10 @@
   --n-tint: #bde4e5;
   --n-bg: #eaf7f7;
   --warn: #b4540a;
+  --w: #b8530a;
+  --w-tint: #fbd3a8;
+  --w-bg: #fff3e4;
+  --bar-l: 44%;
   --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
@@ -44,6 +48,10 @@
     --n-tint: #1d4b4f;
     --n-bg: #152a2c;
     --warn: #f0a35e;
+    --w: #f6a65e;
+    --w-tint: #5a3613;
+    --w-bg: #2c2014;
+    --bar-l: 55%;
   }
 }
 :root[data-theme="dark"] {
@@ -61,6 +69,10 @@
   --n-tint: #1d4b4f;
     --n-bg: #152a2c;
   --warn: #f0a35e;
+  --w: #f6a65e;
+  --w-tint: #5a3613;
+  --w-bg: #2c2014;
+  --bar-l: 55%;
 }
 
 * { box-sizing: border-box; }
@@ -75,7 +87,7 @@ body {
 }
 .page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 
-.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 h1 {
   font-family: var(--font-display);
   font-size: 28px; font-weight: 700; letter-spacing: -0.01em;
@@ -92,7 +104,7 @@ h1 {
 .nav button:disabled { color: var(--muted); cursor: default; opacity: .6; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-.status { margin: 0; font-size: 13px; color: var(--muted); min-height: 18px; }
+.status { margin: 0; text-align: center; font-size: 13px; color: var(--muted); min-height: 18px; }
 .status.warn { color: var(--warn); font-weight: 500; }
 
 .sheet-wrap {
@@ -114,7 +126,7 @@ tfoot td { border-bottom: 0; }
 
 thead th.person {
   font-family: var(--font-display); font-size: 19px; font-weight: 700;
-  text-align: left; padding: 10px 12px; height: auto;
+  text-align: center; padding: 10px 12px; height: auto;
 }
 th.person.f { background: var(--f-tint); color: var(--f); border-bottom: 3px solid var(--f); }
 th.person.n { background: var(--n-tint); color: var(--n); border-bottom: 3px solid var(--n); }
@@ -122,15 +134,15 @@ thead th.corner { background: var(--head); }
 thead th.label {
   background: var(--head); color: var(--muted);
   font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
-  text-align: left; padding: 0 10px; height: 30px;
+  text-align: center; padding: 0 10px; height: 30px;
 }
-thead th.label.num { text-align: right; }
+thead th.label.num { text-align: center; }
 
 /* the divider between Faranak's band and Nick's */
 .band-start { border-left: 3px solid var(--line); }
 
 th.block {
-  background: var(--head); text-align: left; vertical-align: top;
+  background: var(--head); text-align: center; vertical-align: middle;
   padding: 10px 10px; font-weight: 600;
 }
 th.block .hours { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
@@ -142,9 +154,10 @@ td input {
 }
 td input::placeholder { color: var(--muted); opacity: .75; }
 td input:disabled, td input:read-only { cursor: default; }
-td.task .wrap { display: flex; align-items: center; }
+td.task .wrap { position: relative; }
+td.task .wrap input { padding: 0 32px; }
 td.task .del {
-  flex: none; width: 28px; height: 28px; margin-right: 4px;
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px;
   border: 0; border-radius: 4px; background: transparent; color: var(--muted);
   font-size: 18px; line-height: 1; cursor: pointer; opacity: 0;
 }
@@ -152,37 +165,45 @@ td.task:hover .del, td.task:focus-within .del { opacity: 1; }
 td.task .del:hover { background: var(--head); color: var(--ink); }
 @media (hover: none) { td.task .del { opacity: .7; } }
 td.task.done input, td.task.done .fixed { color: var(--muted); text-decoration: line-through; }
-td.task .fixed { display: block; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.task .fixed { display: block; text-align: center; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 tr.routine-row td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
 tr.routine-row td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
 tfoot td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
 tfoot td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
 
-td.pct { position: relative; background-image: linear-gradient(to right, var(--fill) var(--p, 0%), transparent var(--p, 0%)); }
-td.pct.f { --fill: var(--f-tint); }
-td.pct.n { --fill: var(--n-tint); }
-td.pct input { text-align: right; padding-right: 24px; }
-td.pct .unit { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 13px; }
-td.time input { text-align: right; }
+td.pct {
+  --fill: hsl(var(--h, 0) 72% var(--bar-l));
+  background-image: linear-gradient(to right, var(--fill) var(--p, 0%), color-mix(in srgb, var(--ink) 14%, transparent) var(--p, 0%));
+  background-size: 100% 6px; background-position: left bottom; background-repeat: no-repeat;
+}
+td.pct input { text-align: center; padding-bottom: 4px; }
+td input { text-align: center; }
+td.time input { text-align: center; }
 td.time.over input { color: var(--warn); font-weight: 600; }
 td.f { background-color: var(--f-bg); --pc: var(--f); }
 td.n { background-color: var(--n-bg); --pc: var(--n); }
 
 /* weekly big picture */
-tr.band-row td.bandcell { padding: 8px 12px; height: auto; }
+tr.band-row td.bandcell { padding: 8px 12px; height: auto; text-align: center; }
 tr.band-row td.bandcell.f { background-color: var(--f-tint); color: var(--f); }
 tr.band-row td.bandcell.n { background-color: var(--n-tint); color: var(--n); }
 td.bandcell strong { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
 td.bandcell .sub { margin-left: 10px; font-size: 13px; color: var(--ink); opacity: .75; }
 th.block .toggle {
-  display: block; margin-top: 6px; padding: 0; border: 0; background: none;
+  display: block; margin: 6px auto 0; padding: 0; border: 0; background: none;
   font: inherit; font-size: 12px; font-weight: 500; color: var(--muted);
   text-decoration: underline; cursor: pointer;
 }
 th.block .toggle:hover { color: var(--ink); }
-th.block.cat { vertical-align: top; }
+th.block .toggle { white-space: nowrap; }
+th.block.cat { vertical-align: middle; }
+tr.week-band th.block { background: var(--w-tint); color: var(--w); }
+tr.week-band th.block .hours, tr.week-band th.block .toggle { color: var(--w); }
+tr.week-band td.bandcell.f, tr.week-band td.bandcell.n { background-color: var(--w-tint); color: var(--w); }
+tr.week-row th.block { background: color-mix(in srgb, var(--w-tint) 45%, var(--w-bg)); }
+tr.week-row td.f, tr.week-row td.n { background-color: var(--w-bg); --pc: var(--w); }
 tbody tr.cat-first > * { border-top: 2px solid var(--line); }
-.progwrap { display: flex; align-items: center; gap: 8px; height: 37px; padding: 0 8px 0 10px; }
+.progwrap { display: flex; align-items: center; justify-content: center; gap: 8px; height: 37px; padding: 0 8px 0 10px; }
 .boxes { display: flex; gap: 4px; }
 .box {
   width: 18px; height: 18px; padding: 0; cursor: pointer;
@@ -191,14 +212,14 @@ tbody tr.cat-first > * { border-top: 2px solid var(--line); }
 .box.on { background: var(--pc); }
 .box:disabled { cursor: default; }
 .box:focus-visible { outline-offset: 2px; }
-.progwrap .count { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.progwrap .count { margin-left: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 td input.target {
   width: 30px; height: 26px; padding: 0 2px; text-align: center; flex: none;
   border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
 }
 
-tfoot td { background: var(--head); font-weight: 600; padding: 0 10px; height: 40px; }
-tfoot td.num { text-align: right; }
+tfoot td { background: var(--head); font-weight: 600; padding: 0 10px; height: 40px; text-align: center; }
+tfoot td.num { text-align: center; }
 tfoot td.first { font-weight: 600; }
 tfoot td.over { color: var(--warn); }
 tfoot .count { font-weight: 400; color: var(--muted); }
@@ -222,7 +243,7 @@ tfoot .count { font-weight: 400; color: var(--muted); }
 .setup { max-width: 60ch; margin: 12vh auto 0; }
 [hidden] { display: none !important; }
 
-.hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 65ch; }
+.hint { margin: 0 auto; text-align: center; font-size: 13px; color: var(--muted); max-width: 65ch; }
 
 @media (max-width: 520px) {
   h1 { font-size: 23px; }
@@ -368,6 +389,19 @@ window.FIREBASE_CONFIG = {
   var unsubWeek = null;
   var unsubGoals = null;
   var signedIn = false;
+  var extraRows = {};
+  try { extraRows = JSON.parse(localStorage.getItem("extraRows") || "{}") || {}; } catch (e) { extraRows = {}; }
+  function extra(k) { return Math.max(0, Math.min(30, extraRows[k] | 0)); }
+  function setExtra(k, n) {
+    extraRows[k] = Math.max(0, Math.min(30, n));
+    try { localStorage.setItem("extraRows", JSON.stringify(extraRows)); } catch (e) {}
+    queueRender();
+  }
+  function rowButtons(k, editable) {
+    if (!editable) return "";
+    return '<button type="button" class="toggle" data-addrow="' + k + '">+ Add row</button>' +
+      (extra(k) ? '<button type="button" class="toggle" data-delrow="' + k + '">\u2212 Remove row</button>' : "");
+  }
   var weekHidden = false;
   try { weekHidden = localStorage.getItem("weekHidden") === "1"; } catch (e) {}
 
@@ -625,7 +659,7 @@ window.FIREBASE_CONFIG = {
           '<input id="i-' + key + '-title" data-k="' + key + ':title" value="' + esc(t.title) + '" aria-label="' + p.name + ' task"' + ro + '>' +
           (editable ? '<button type="button" class="del" data-del="' + key + '" aria-label="Delete task ' + esc(t.title) + '">&times;</button>' : "") +
         '</div></td>' +
-        '<td class="pct ' + p.cls + '" style="--p:' + pct + '%"><input id="i-' + key + '-pct" data-k="' + key + ':pct" value="' + pct + '" inputmode="numeric" aria-label="Percent done"' + ro + '><span class="unit">%</span></td>' +
+        '<td class="pct ' + p.cls + '" style="--p:' + pct + '%;--h:' + Math.round(pct * 1.2) + '"><input id="i-' + key + '-pct" data-k="' + key + ':pct" value="' + pct + '%" inputmode="numeric" aria-label="Percent done"' + ro + '></td>' +
         '<td class="time ' + p.cls + '"><input id="i-' + key + '-est" data-k="' + key + ':est" value="' + fmtTime(est) + '" placeholder="–" aria-label="Estimated time"' + ro + '></td>' +
         '<td class="time ' + p.cls + (over ? " over" : "") + '"><input id="i-' + key + '-act" data-k="' + key + ':act" value="' + fmtTime(act) + '" placeholder="–" aria-label="Actual time spent"' + ro + '></td>';
     }
@@ -645,7 +679,7 @@ window.FIREBASE_CONFIG = {
     var attrs = ' data-r="' + p.id + ':' + block.id + '"' + (editable && mode !== "connecting" ? "" : " readonly");
     var name = ROUTINES[block.id];
     return '<td class="task routine band-start ' + p.cls + (pct >= 100 ? " done" : "") + '"><span class="fixed">' + name + '</span></td>' +
-      '<td class="pct ' + p.cls + '" style="--p:' + pct + '%"><input id="i-' + id + '-pct" data-k="' + id + ':pct" value="' + pct + '" inputmode="numeric" aria-label="' + p.name + ' ' + name + ' percent done"' + attrs + '><span class="unit">%</span></td>' +
+      '<td class="pct ' + p.cls + '" style="--p:' + pct + '%;--h:' + Math.round(pct * 1.2) + '"><input id="i-' + id + '-pct" data-k="' + id + ':pct" value="' + pct + '%" inputmode="numeric" aria-label="' + p.name + ' ' + name + ' percent done"' + attrs + '></td>' +
       '<td class="time ' + p.cls + '"><input id="i-' + id + '-est" data-k="' + id + ':est" value="' + fmtTime(est) + '" placeholder="–" aria-label="' + p.name + ' ' + name + ' estimated time"' + attrs + '></td>' +
       '<td class="time ' + p.cls + (over ? " over" : "") + '"><input id="i-' + id + '-act" data-k="' + id + ':act" value="' + fmtTime(act) + '" placeholder="–" aria-label="' + p.name + ' ' + name + ' actual time spent"' + attrs + '></td>';
   }
@@ -667,15 +701,15 @@ window.FIREBASE_CONFIG = {
           '<input class="target" id="i-g-' + key + '-target" data-k="g:' + key + ':target" value="' + target + '" inputmode="numeric" aria-label="Times per week"' + ro + '>' +
         '</div></td>';
     }
-    if (i === list.length && editable) {
-      return '<td class="task ' + p.cls + ' band-start"><input id="i-gadd-' + p.id + '-' + cat.id + '" data-k="gadd:' + p.id + ':' + cat.id + '" value="" placeholder="Add a weekly goal" aria-label="Add a ' + cat.name.toLowerCase() + ' goal for ' + p.name + '"' + (mode === "connecting" ? " disabled" : "") + '></td>' +
+    if (i >= list.length && editable) {
+      return '<td class="task ' + p.cls + ' band-start"><input id="i-gadd-' + p.id + '-' + cat.id + '-' + i + '" data-k="gadd:' + p.id + ':' + cat.id + ':' + i + '" value="" placeholder="' + (i === list.length ? "Add a weekly goal" : "") + '" aria-label="Add a ' + cat.name.toLowerCase() + ' goal for ' + p.name + '"' + (mode === "connecting" ? " disabled" : "") + '></td>' +
         '<td class="' + p.cls + '" colspan="3"></td>';
     }
     return '<td class="' + p.cls + ' band-start"></td><td class="' + p.cls + '" colspan="3"></td>';
   }
 
   function weekRows(editable) {
-    var html = '<tr class="band-row block-first"><th class="block" scope="row">This week<span class="hours">' + weekLabel() + '</span>' +
+    var html = '<tr class="band-row block-first week-band"><th class="block" scope="row">This week<span class="hours">' + weekLabel() + '</span>' +
       '<button type="button" class="toggle" id="btn-week" aria-expanded="' + !weekHidden + '">' + (weekHidden ? "Show goals" : "Hide goals") + '</button></th>';
     PEOPLE.forEach(function (p) {
       var done = 0, total = 0;
@@ -691,10 +725,11 @@ window.FIREBASE_CONFIG = {
         l.sort(function (a, b) { return (num(a.order) || 0) - (num(b.order) || 0) || (a.id < b.id ? -1 : 1); });
         return l;
       });
-      var n = Math.max(1, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0));
+      var wk = "w:" + cat.id;
+      var n = Math.max(1, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 + extra(wk) : 0));
       for (var i = 0; i < n; i++) {
-        html += '<tr' + (i === 0 ? ' class="cat-first"' : "") + '>';
-        if (i === 0) html += '<th class="block cat" scope="rowgroup" rowspan="' + n + '">' + cat.name + '</th>';
+        html += '<tr class="week-row' + (i === 0 ? ' cat-first' : "") + '">';
+        if (i === 0) html += '<th class="block cat" scope="rowgroup" rowspan="' + n + '">' + cat.name + rowButtons(wk, editable) + '</th>';
         PEOPLE.forEach(function (p, pi) { html += goalCells(p, cat, lists[pi], i, editable); });
         html += '</tr>';
       }
@@ -748,8 +783,9 @@ window.FIREBASE_CONFIG = {
         });
         return l;
       });
-      var n = Math.max(MIN_ROWS, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0));
-      html += '<tr class="block-first routine-row"><th class="block" scope="rowgroup" rowspan="' + (n + 1) + '">' + block.name + '<span class="hours">' + block.hours + '</span></th>';
+      var dk = "d:" + day + ":" + block.id;
+      var n = Math.max(MIN_ROWS, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0)) + (editable ? extra(dk) : 0);
+      html += '<tr class="block-first routine-row"><th class="block" scope="rowgroup" rowspan="' + (n + 1) + '">' + block.name + '<span class="hours">' + block.hours + '</span>' + rowButtons(dk, editable) + '</th>';
       PEOPLE.forEach(function (p) { html += routineCells(p, block, editable); });
       html += '</tr>';
       for (var i = 0; i < n; i++) {
@@ -838,7 +874,7 @@ window.FIREBASE_CONFIG = {
       if (value === "") p = 0;
       if (isNaN(p)) { el.value = el.defaultValue; setStatus("Done takes a number from 0 to 100.", true); return; }
       p = Math.max(0, Math.min(100, p));
-      el.value = p;
+      el.value = p + "%";
       if (p !== t.pct) { save(id, { pct: p }); defaultStatus(); }
     } else {
       var min = parseTime(value);
@@ -881,6 +917,10 @@ window.FIREBASE_CONFIG = {
       var n = +bp[2] + 1;
       return setCount(bp[1], g.id, goalCount(g) === n ? n - 1 : n);
     }
+    b = ev.target.closest("[data-addrow]");
+    if (b) return setExtra(b.dataset.addrow, extra(b.dataset.addrow) + 1);
+    b = ev.target.closest("[data-delrow]");
+    if (b) return setExtra(b.dataset.delrow, extra(b.dataset.delrow) - 1);
     if (ev.target.closest("#btn-week")) {
       weekHidden = !weekHidden;
       try { localStorage.setItem("weekHidden", weekHidden ? "1" : "0"); } catch (e) {}
