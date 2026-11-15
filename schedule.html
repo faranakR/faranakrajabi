@@ -156,6 +156,14 @@ td input::placeholder { color: var(--muted); opacity: .75; }
 td input:disabled, td input:read-only { cursor: default; }
 td.task .wrap { position: relative; }
 td.task .wrap input { padding: 0 32px; }
+td textarea {
+  display: block; width: 100%; min-height: 37px; padding: 8px 32px;
+  font: inherit; line-height: 1.4; color: inherit; text-align: center;
+  background: transparent; border: 0; resize: none; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+td textarea:read-only { cursor: default; }
+textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 td.task .del {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px;
   border: 0; border-radius: 4px; background: transparent; color: var(--muted);
@@ -164,8 +172,8 @@ td.task .del {
 td.task:hover .del, td.task:focus-within .del { opacity: 1; }
 td.task .del:hover { background: var(--head); color: var(--ink); }
 @media (hover: none) { td.task .del { opacity: .7; } }
-td.task.done input, td.task.done .fixed { color: var(--muted); text-decoration: line-through; }
-td.task .fixed { display: block; text-align: center; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.task.done input, td.task.done textarea, td.task.done .fixed { color: var(--muted); text-decoration: line-through; }
+td.task .fixed { display: block; text-align: center; padding: 8px 10px; font-weight: 600; overflow-wrap: anywhere; }
 tr.routine-row td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
 tr.routine-row td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
 tfoot td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
@@ -656,7 +664,7 @@ window.FIREBASE_CONFIG = {
       var ro = editable ? "" : " readonly";
       var key = esc(t.id);
       return '<td class="task ' + p.cls + band + (pct >= 100 ? " done" : "") + '"><div class="wrap">' +
-          '<input id="i-' + key + '-title" data-k="' + key + ':title" value="' + esc(t.title) + '" aria-label="' + p.name + ' task"' + ro + '>' +
+          '<textarea rows="1" id="i-' + key + '-title" data-k="' + key + ':title" aria-label="' + p.name + ' task"' + ro + '>' + esc(t.title) + '</textarea>' +
           (editable ? '<button type="button" class="del" data-del="' + key + '" aria-label="Delete task ' + esc(t.title) + '">&times;</button>' : "") +
         '</div></td>' +
         '<td class="pct ' + p.cls + '" style="--p:' + pct + '%;--h:' + Math.round(pct * 1.2) + '"><input id="i-' + key + '-pct" data-k="' + key + ':pct" value="' + pct + '%" inputmode="numeric" aria-label="Percent done"' + ro + '></td>' +
@@ -693,7 +701,7 @@ window.FIREBASE_CONFIG = {
         boxes += '<button type="button" class="box' + (b < count ? " on" : "") + '" data-box="' + key + ':' + p.id + ':' + b + '" aria-pressed="' + (b < count) + '" aria-label="' + esc(g.title) + ', ' + (b + 1) + ' of ' + target + '"' + (editable ? "" : " disabled") + '></button>';
       }
       return '<td class="task ' + p.cls + ' band-start' + (count >= target ? " done" : "") + '"><div class="wrap">' +
-          '<input id="i-g-' + key + '-title" data-k="g:' + key + ':title" value="' + esc(g.title) + '" aria-label="' + p.name + ' weekly goal"' + ro + '>' +
+          '<textarea rows="1" id="i-g-' + key + '-title" data-k="g:' + key + ':title" aria-label="' + p.name + ' weekly goal"' + ro + '>' + esc(g.title) + '</textarea>' +
           (editable ? '<button type="button" class="del" data-delgoal="' + key + '" aria-label="Delete weekly goal ' + esc(g.title) + '">&times;</button>' : "") +
         '</div></td>' +
         '<td class="prog ' + p.cls + '" colspan="3"><div class="progwrap"><span class="boxes">' + boxes + '</span>' +
@@ -747,6 +755,15 @@ window.FIREBASE_CONFIG = {
     return html + '</tr>';
   }
 
+  function autosize(el) {
+    el.style.height = "auto";
+    el.style.height = Math.max(37, el.scrollHeight) + "px";
+  }
+  function autosizeAll() {
+    var list = rowsEl.querySelectorAll("textarea");
+    for (var i = 0; i < list.length; i++) autosize(list[i]);
+  }
+
   function render() {
     var keepBox = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.box : null;
     // keep whatever the person is typing right now
@@ -795,6 +812,7 @@ window.FIREBASE_CONFIG = {
       }
     });
     rowsEl.innerHTML = html;
+    autosizeAll();
 
     var foot = '<tr><td class="first">Day total</td>';
     PEOPLE.forEach(function (p) {
@@ -836,7 +854,7 @@ window.FIREBASE_CONFIG = {
     var k = el.dataset.k;
     if (!k || !canWrite || mode === "connecting") return;
     var parts = k.split(":");
-    var value = el.value.trim();
+    var value = el.value.replace(/\s*\n\s*/g, " ").trim();
 
     if (parts[0] === "gadd") {
       if (value) { el.value = ""; addGoal(parts[1], parts[2], value.slice(0, 300)); }
@@ -890,11 +908,15 @@ window.FIREBASE_CONFIG = {
   }
 
   rowsEl.addEventListener("change", function (ev) {
-    if (ev.target.tagName === "INPUT") commit(ev.target);
+    if (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA") commit(ev.target);
   });
+  rowsEl.addEventListener("input", function (ev) {
+    if (ev.target.tagName === "TEXTAREA") autosize(ev.target);
+  });
+  window.addEventListener("resize", autosizeAll);
   rowsEl.addEventListener("keydown", function (ev) {
     var el = ev.target;
-    if (el.tagName !== "INPUT") return;
+    if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") return;
     if (ev.key === "Enter") {
       ev.preventDefault();
       if (/^g?add:/.test(el.dataset.k)) { commit(el); }
