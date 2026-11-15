@@ -122,7 +122,6 @@ th, td { border: 1px solid var(--line); padding: 0; height: 38px; }
 tr > :first-child { border-left: 0; }
 tr > :last-child { border-right: 0; }
 thead tr:first-child th { border-top: 0; }
-tfoot td { border-bottom: 0; }
 
 thead th.person {
   font-family: var(--font-display); font-size: 19px; font-weight: 700;
@@ -176,8 +175,8 @@ td.task.done input, td.task.done textarea, td.task.done .fixed { color: var(--mu
 td.task .fixed { display: block; text-align: center; padding: 8px 10px; font-weight: 600; overflow-wrap: anywhere; }
 tr.routine-row td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
 tr.routine-row td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
-tfoot td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
-tfoot td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
+tr.total-row td.f { background-color: color-mix(in srgb, var(--f-tint) 50%, var(--f-bg)); }
+tr.total-row td.n { background-color: color-mix(in srgb, var(--n-tint) 50%, var(--n-bg)); }
 
 td.pct {
   --fill: hsl(var(--h, 0) 72% var(--bar-l));
@@ -226,11 +225,11 @@ td input.target {
   border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
 }
 
-tfoot td { background: var(--head); font-weight: 600; padding: 0 10px; height: 40px; text-align: center; }
-tfoot td.num { text-align: center; }
-tfoot td.first { font-weight: 600; }
-tfoot td.over { color: var(--warn); }
-tfoot .count { font-weight: 400; color: var(--muted); }
+tr.total-row td { background: var(--head); font-weight: 600; padding: 0 10px; height: 40px; text-align: center; }
+tr.total-row td.num { text-align: center; }
+tr.total-row td.first { font-weight: 600; }
+tr.total-row td.over { color: var(--warn); }
+tr.total-row .count { font-weight: 400; color: var(--muted); }
 
 .login { max-width: 360px; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 16px; }
 .login form {
@@ -397,18 +396,19 @@ window.FIREBASE_CONFIG = {
   var unsubWeek = null;
   var unsubGoals = null;
   var signedIn = false;
-  var extraRows = {};
-  try { extraRows = JSON.parse(localStorage.getItem("extraRows") || "{}") || {}; } catch (e) { extraRows = {}; }
-  function extra(k) { return Math.max(0, Math.min(30, extraRows[k] | 0)); }
-  function setExtra(k, n) {
-    extraRows[k] = Math.max(0, Math.min(30, n));
-    try { localStorage.setItem("extraRows", JSON.stringify(extraRows)); } catch (e) {}
+  var rowCounts = {};
+  try { rowCounts = JSON.parse(localStorage.getItem("rowCounts") || "{}") || {}; } catch (e) { rowCounts = {}; }
+  function wanted(k) { return Math.max(0, Math.min(60, rowCounts[k] | 0)); }
+  function setWanted(k, n) {
+    rowCounts[k] = Math.max(0, Math.min(60, n | 0));
+    try { localStorage.setItem("rowCounts", JSON.stringify(rowCounts)); } catch (e) {}
     queueRender();
   }
-  function rowButtons(k, editable) {
+  // n = rows shown now, floor = fewest rows the section can have
+  function rowButtons(k, editable, n, floor) {
     if (!editable) return "";
-    return '<button type="button" class="toggle" data-addrow="' + k + '">+ Add row</button>' +
-      (extra(k) ? '<button type="button" class="toggle" data-delrow="' + k + '">\u2212 Remove row</button>' : "");
+    return '<button type="button" class="toggle" data-addrow="' + k + '" data-n="' + (n + 1) + '">+ Add row</button>' +
+      (n > floor ? '<button type="button" class="toggle" data-delrow="' + k + '" data-n="' + (n - 1) + '">\u2212 Remove row</button>' : "");
   }
   var weekHidden = false;
   try { weekHidden = localStorage.getItem("weekHidden") === "1"; } catch (e) {}
@@ -734,10 +734,11 @@ window.FIREBASE_CONFIG = {
         return l;
       });
       var wk = "w:" + cat.id;
-      var n = Math.max(1, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 + extra(wk) : 0));
+      var floor = Math.max(1, Math.max.apply(null, lists.map(function (l) { return l.length; })));
+      var n = editable ? Math.max(floor, wanted(wk)) : floor;
       for (var i = 0; i < n; i++) {
         html += '<tr class="week-row' + (i === 0 ? ' cat-first' : "") + '">';
-        if (i === 0) html += '<th class="block cat" scope="rowgroup" rowspan="' + n + '">' + cat.name + rowButtons(wk, editable) + '</th>';
+        if (i === 0) html += '<th class="block cat" scope="rowgroup" rowspan="' + n + '">' + cat.name + rowButtons(wk, editable, n, floor) + '</th>';
         PEOPLE.forEach(function (p, pi) { html += goalCells(p, cat, lists[pi], i, editable); });
         html += '</tr>';
       }
@@ -782,7 +783,7 @@ window.FIREBASE_CONFIG = {
     var sums = {};
     PEOPLE.forEach(function (p) { sums[p.id] = { n: 0, pct: 0, est: 0, act: 0, hasEst: false, hasAct: false }; });
 
-    html += weekRows(editable) + dayBand();
+    html += dayBand();
 
     BLOCKS.forEach(function (block) {
       var lists = PEOPLE.map(function (p) {
@@ -801,8 +802,9 @@ window.FIREBASE_CONFIG = {
         return l;
       });
       var dk = "d:" + day + ":" + block.id;
-      var n = Math.max(MIN_ROWS, Math.max.apply(null, lists.map(function (l) { return l.length; })) + (editable ? 1 : 0)) + (editable ? extra(dk) : 0);
-      html += '<tr class="block-first routine-row"><th class="block" scope="rowgroup" rowspan="' + (n + 1) + '">' + block.name + '<span class="hours">' + block.hours + '</span>' + rowButtons(dk, editable) + '</th>';
+      var floor = Math.max(MIN_ROWS, Math.max.apply(null, lists.map(function (l) { return l.length; })));
+      var n = editable ? Math.max(floor, wanted(dk)) : floor;
+      html += '<tr class="block-first routine-row"><th class="block" scope="rowgroup" rowspan="' + (n + 1) + '">' + block.name + '<span class="hours">' + block.hours + '</span>' + rowButtons(dk, editable, n, floor) + '</th>';
       PEOPLE.forEach(function (p) { html += routineCells(p, block, editable); });
       html += '</tr>';
       for (var i = 0; i < n; i++) {
@@ -811,10 +813,8 @@ window.FIREBASE_CONFIG = {
         html += '</tr>';
       }
     });
-    rowsEl.innerHTML = html;
-    autosizeAll();
 
-    var foot = '<tr><td class="first">Day total</td>';
+    var foot = '<tr class="total-row"><td class="first">Day total</td>';
     PEOPLE.forEach(function (p) {
       var s = sums[p.id];
       var over = s.hasEst && s.hasAct && s.act > s.est;
@@ -823,7 +823,10 @@ window.FIREBASE_CONFIG = {
         '<td class="num ' + p.cls + '">' + (s.hasEst ? fmtTime(s.est) : "–") + '</td>' +
         '<td class="num ' + p.cls + (over ? " over" : "") + '">' + (s.hasAct ? fmtTime(s.act) : "–") + '</td>';
     });
-    totalsEl.innerHTML = foot + '</tr>';
+    html += foot + '</tr>' + weekRows(editable);
+    rowsEl.innerHTML = html;
+    totalsEl.innerHTML = "";
+    autosizeAll();
 
     if (keepBox) {
       var kb = rowsEl.querySelector('[data-box="' + keepBox + '"]');
@@ -940,9 +943,9 @@ window.FIREBASE_CONFIG = {
       return setCount(bp[1], g.id, goalCount(g) === n ? n - 1 : n);
     }
     b = ev.target.closest("[data-addrow]");
-    if (b) return setExtra(b.dataset.addrow, extra(b.dataset.addrow) + 1);
+    if (b) return setWanted(b.dataset.addrow, +b.dataset.n);
     b = ev.target.closest("[data-delrow]");
-    if (b) return setExtra(b.dataset.delrow, extra(b.dataset.delrow) - 1);
+    if (b) return setWanted(b.dataset.delrow, +b.dataset.n);
     if (ev.target.closest("#btn-week")) {
       weekHidden = !weekHidden;
       try { localStorage.setItem("weekHidden", weekHidden ? "1" : "0"); } catch (e) {}
