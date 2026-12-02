@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Faranak Task Board</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"><style id="css">
+/* Layout idea: six calm rows, one per life area, each showing only its next task; open a row for the rest. */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --sunk:#f7f9fb; --ink:#16202b; --muted:#5b6978; --line:#dbe2ea;
+  --accent:#2b4bd6; --late:#c2362b; --soon:#a86200; --ok:#2f7d4a;
+  --phd:#3d55c9; --pecsol:#0b8274; --tesla:#c7382e; --gc:#3d8738; --hawaii:#cf6426; --personal:#8748b6;
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151b; --surface:#182029; --sunk:#141b23; --ink:#e7ecf2; --muted:#93a2b2; --line:#2a3542;
+    --accent:#8ea2ff; --late:#ff8377; --soon:#f0b45a; --ok:#73c48d;
+    --phd:#8496f2; --pecsol:#42bfae; --tesla:#f0766c; --gc:#7fc479; --hawaii:#f09a62; --personal:#c08fe6;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10151b; --surface:#182029; --sunk:#141b23; --ink:#e7ecf2; --muted:#93a2b2; --line:#2a3542;
+  --accent:#8ea2ff; --late:#ff8377; --soon:#f0b45a; --ok:#73c48d;
+  --phd:#8496f2; --pecsol:#42bfae; --tesla:#f0766c; --gc:#7fc479; --hawaii:#f09a62; --personal:#c08fe6;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px;display:flex;flex-direction:column;gap:14px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:4px}
+h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;margin:0;line-height:1.1}
+.today{color:var(--muted);font-size:14px;margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.status[data-s="saving"]{color:var(--soon)} .status[data-s="saved"]{color:var(--ok)}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px}
+.pill:hover{border-color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px}
+.rhead{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:14px 14px 14px 16px}
+@media (max-width:600px){.rhead{grid-template-columns:minmax(0,1fr) auto}.rhead .next{grid-column:1 / -1;grid-row:2}}
+.name{font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:-.01em;color:var(--c)}
+.next{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.next .ttext{cursor:default}
+.alldone{color:var(--muted)}
+.more{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.more:hover{border-color:var(--muted);color:var(--ink)}
+.more[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.body{border-top:1px solid var(--line);padding:8px 12px 12px 14px}
+.glabel{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:10px 4px 2px}
+.tasks{list-style:none;margin:0;padding:0}
+.task{display:flex;align-items:flex-start;gap:10px;padding:6px 4px;border-radius:7px}
+.body .task:hover{background:var(--sunk)}
+.box{flex:none;width:20px;height:20px;margin-top:2px;border:1.6px solid var(--muted);border-radius:6px;display:grid;place-items:center;background:var(--surface)}
+.box[aria-checked="true"]{background:var(--c);border-color:var(--c)}
+.box svg{width:12px;height:12px;stroke:var(--surface);stroke-width:3;fill:none;opacity:0}
+.box[aria-checked="true"] svg{opacity:1}
+.ttext{flex:1;min-width:0;overflow-wrap:anywhere;cursor:text}
+.task.done .ttext{color:var(--muted);text-decoration:line-through}
+.tedit{flex:1;min-width:0;border:1px solid var(--accent);border-radius:5px;padding:1px 6px;background:var(--surface)}
+.meta{display:flex;align-items:center;gap:4px;flex:none}
+.due{font-family:var(--mono);font-size:11.5px;font-variant-numeric:tabular-nums;border-radius:5px;padding:2px 6px;color:var(--muted);border:1px solid transparent;white-space:nowrap;flex:none;margin-top:2px}
+button.due:hover{border-color:var(--line)}
+.due.none{opacity:0}
+.task:hover .due.none,.due.none:focus-visible{opacity:.8}
+.due.soon{color:var(--soon);background:color-mix(in srgb,var(--soon) 12%,transparent)}
+.due.now{color:var(--surface);background:var(--soon)}
+.due.late{color:var(--surface);background:var(--late)}
+.dateedit{font-size:12px;border:1px solid var(--accent);border-radius:5px;padding:1px 3px;background:var(--surface)}
+.ico{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;color:var(--muted);opacity:0;font-size:12px}
+.task:hover .ico,.file:hover .ico,.ico:focus-visible{opacity:1}
+.ico:hover{background:var(--line)}
+.ico.arm{opacity:1;width:auto;padding:0 6px;color:var(--late);font-size:11.5px;font-family:var(--mono)}
+@media (hover:none){.ico{opacity:.55}.due.none{opacity:.6}}
+.addrow{display:flex;gap:6px;padding:10px 4px 2px}
+.addrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--sunk)}
+.addrow input:focus{border-color:var(--accent);outline:0}
+.sublink{font-size:13px;color:var(--muted);padding:6px 4px;text-decoration:underline;text-underline-offset:2px}
+.files{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+.fhead span{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.upload{font-size:13px;font-weight:600;color:var(--c);padding:3px 8px;border-radius:6px}
+.upload:hover{background:var(--sunk)}
+.file{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:7px}
+.file a{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.file a:hover{text-decoration-color:var(--c)}
+.hint{color:var(--muted);font-size:13px;padding:4px}
+footer{color:var(--muted);font-size:13px;max-width:65ch}
+</style></head><body><div id="app"></div><script id="state" type="application/json">{"updatedAt":1,"areas":[{"id":"phd","name":"PhD","sub":"Protein aggregation, with Frederic","groups":["Paper 1 · JCP revision (numerical methods)","Paper 2 · JCP short note (numerical trick)","Paper 3 · Aggregation model","UCSB Grad Slam"]},{"id":"pecsol","name":"PECSOL","sub":"Startup from the solver","groups":["I-Corps","New Venture Program","Rice Business Plan Competition","Zap curriculum","People to meet"]},{"id":"tesla","name":"Tesla","sub":"Winter start, Bay Area","groups":["Onboarding","Move"]},{"id":"gc","name":"Green card","sub":"EB-2 NIW with Ellis Porter","groups":["Petition"]},{"id":"hawaii","name":"Hawaii","sub":"Honolulu, Dec 14 to 19","groups":["Before the trip"]},{"id":"personal","name":"Personal","sub":"Home and fitness","groups":["House","Fitness"]}],"dates":[{"label":"Tesla drug screen","date":"2026-12-02","a":"tesla"},{"label":"Fly to Honolulu for IEEE CDC","date":"2026-12-14","end":"2026-12-19","a":"hawaii"},{"label":"Tesla start (confirm with Emma)","date":"2027-01-11","a":"tesla"},{"label":"Rice invitations go out","date":"2027-02-16","a":"pecsol"},{"label":"Rice competition, Houston","date":"2027-04-08","end":"2027-04-10","a":"pecsol"}],"habit":{"week":"","count":0,"goal":5},"tasks":[{"id":"s1","a":"tesla","g":"Onboarding","t":"Drug screen appointment (bring photo ID and the authorization)","due":"2026-12-02","star":true},{"id":"s2","a":"tesla","g":"Onboarding","t":"Email Emma that the drug screen is done","due":"2026-12-02"},{"id":"s3","a":"tesla","g":"Onboarding","t":"Confirm exact start and end dates with Emma (Jan 11 to Apr 30?)"},{"id":"s4","a":"tesla","g":"Onboarding","t":"Get the CPT Cooperative Agreement signed by Tesla (Alireza)"},{"id":"s5","a":"tesla","g":"Onboarding","t":"Submit CPT request in UCSB Global (takes about 10 business days)","due":"2026-12-04"},{"id":"s6","a":"tesla","g":"Onboarding","t":"Check the background check has cleared"},{"id":"s7","a":"tesla","g":"Move","t":"Sign the Bay Area lease (confirm cats allowed and the pet deposit in writing)"},{"id":"s8","a":"tesla","g":"Move","t":"Plan the cat's move: carrier, vet records, travel day"},{"id":"s9","a":"tesla","g":"Move","t":"Decide move-in date and what goes in the car"},{"id":"p1","a":"phd","g":"Paper 1 · JCP revision (numerical methods)","t":"Finish the v1130 verification tables (3D merge runs on Stampede3)"},{"id":"p2","a":"phd","g":"Paper 1 · JCP revision (numerical methods)","t":"Write the response to reviewers"},{"id":"p3","a":"phd","g":"Paper 1 · JCP revision (numerical methods)","t":"Update manuscript text and figures"},{"id":"p4","a":"phd","g":"Paper 1 · JCP revision (numerical methods)","t":"Frederic sign-off, then resubmit"},{"id":"p5","a":"phd","g":"Paper 2 · JCP short note (numerical trick)","t":"Draft the short note"},{"id":"p6","a":"phd","g":"Paper 2 · JCP short note (numerical trick)","t":"Convergence table and one figure for the trick"},{"id":"p7","a":"phd","g":"Paper 2 · JCP short note (numerical trick)","t":"Frederic review, then submit"},{"id":"p8","a":"phd","g":"Paper 3 · Aggregation model","t":"Settle the author list and how to cite Pouria's arXiv paper with Frederic"},{"id":"p9","a":"phd","g":"Paper 3 · Aggregation model","t":"Ask Frederic where the Merck legal review stands"},{"id":"p10","a":"phd","g":"Paper 3 · Aggregation model","t":"Comparison against experimental data"},{"id":"p11","a":"phd","g":"Paper 3 · Aggregation model","t":"First full draft"},{"id":"g1","a":"phd","g":"UCSB Grad Slam","t":"Watch for 2027 registration (it opened Jan 5 last year)"},{"id":"g2","a":"phd","g":"UCSB Grad Slam","t":"Check the rules on video (campus round was one static slide)"},{"id":"g3","a":"phd","g":"UCSB Grad Slam","t":"Update the 3-minute script and slide"},{"id":"c1","a":"pecsol","g":"I-Corps","t":"Confirm Frederic as technical lead and that his NSF award qualifies"},{"id":"c2","a":"pecsol","g":"I-Corps","t":"Submit the executive summary"},{"id":"c3","a":"pecsol","g":"I-Corps","t":"Customer interviews: keep a log, aim for 10 to 15"},{"id":"c4","a":"pecsol","g":"New Venture Program","t":"This week's NVP session and assignment"},{"id":"c5","a":"pecsol","g":"New Venture Program","t":"6-slide deck: problem, solution, customers, competition, model, team"},{"id":"c6","a":"pecsol","g":"New Venture Program","t":"Find a business teammate"},{"id":"c7","a":"pecsol","g":"Rice Business Plan Competition","t":"Look up the application deadline"},{"id":"c8","a":"pecsol","g":"Rice Business Plan Competition","t":"Recruit a second student for the team (rule: at least 2)"},{"id":"c9","a":"pecsol","g":"Zap curriculum","t":"Current Zap step (replace this with the real items)"},{"id":"c10","a":"pecsol","g":"People to meet","t":"Jonathan Gartner (CNSI mentor): follow-up meeting"},{"id":"c11","a":"pecsol","g":"People to meet","t":"Andrea Arsiccio (Coriolis Pharma): customer-discovery call"},{"id":"c12","a":"pecsol","g":"People to meet","t":"Patrick Daugherty (UCSB ChemE): first email"},{"id":"c13","a":"pecsol","g":"People to meet","t":"OISS: written answer on what F-1 allows (incorporating, prize money)"},{"id":"c14","a":"pecsol","g":"People to meet","t":"Tech transfer (TIA): invention disclosure for the solver"},{"id":"n1","a":"gc","g":"Petition","t":"Reply to Billy at Ellis Porter with the open items"},{"id":"n2","a":"gc","g":"Petition","t":"Make the endeavor wording match in the document list, statement and petition letter"},{"id":"n3","a":"gc","g":"Petition","t":"Finalize the personal statement"},{"id":"n4","a":"gc","g":"Petition","t":"Recommendation letters: confirm 5 to 6 writers and chase replies"},{"id":"n5","a":"gc","g":"Petition","t":"Ask Marco for an intro to a protein-aggregation expert for a letter"},{"id":"n6","a":"gc","g":"Petition","t":"Get the Merck collaboration and TDP-43 comparison documented in writing"},{"id":"h1","a":"hawaii","g":"Before the trip","t":"Confirm flight and hotel","due":"2026-12-07"},{"id":"h2","a":"hawaii","g":"Before the trip","t":"Check conference registration is paid"},{"id":"h3","a":"hawaii","g":"Before the trip","t":"Finish slides and rehearse, if presenting","due":"2026-12-11"},{"id":"h4","a":"hawaii","g":"Before the trip","t":"Arrange cat care for Dec 14 to 19","due":"2026-12-09"},{"id":"h5","a":"hawaii","g":"Before the trip","t":"Pack: passport, I-20, laptop, chargers","due":"2026-12-13"},{"id":"h6","a":"hawaii","g":"Before the trip","t":"Tell Frederic and Emma you are away Dec 14 to 19"},{"id":"o1","a":"personal","g":"House","t":"Laundry"},{"id":"o2","a":"personal","g":"House","t":"Groceries"},{"id":"o3","a":"personal","g":"House","t":"Clean the apartment"},{"id":"o4","a":"personal","g":"Fitness","t":"Plan how to keep the workout split going in Hawaii and the Bay Area"}]}</script><script id="js">
+(function(){
+'use strict';
+var FONT='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap';
+var LS='faranak-board-v1';
+var S=JSON.parse(document.getElementById('state').textContent);
+try{var loc=JSON.parse(localStorage.getItem(LS)||'null');if(loc&&loc.tasks&&loc.updatedAt>S.updatedAt)S=loc;}catch(e){}
+if(!S.files)S.files=[];
+var ns=null, nsAsked=false, assets=null, timer=null, status='idle', desktopBtn=null;
+var openId=null, showDone=false, uploading=false, uploadMsg='';
+try{openId=sessionStorage.getItem('fb-open')||null;}catch(e){}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function h(tag,attrs){
+  var e=document.createElement(tag),k,i,c;
+  if(attrs)for(k in attrs){var v=attrs[k];if(v==null||v===false)continue;
+    if(k==='text')e.textContent=v;else if(k==='class')e.className=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v===true?'':v);}
+  for(i=2;i<arguments.length;i++){c=arguments[i];if(c==null||c===false)continue;
+    if(Array.isArray(c))c.forEach(function(x){if(x)e.appendChild(x);});
+    else e.appendChild(typeof c==='string'?document.createTextNode(c):c);}
+  return e;
+}
+function today0(){var d=new Date();d.setHours(0,0,0,0);return d;}
+function parseD(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2]);}
+function days(s){return Math.round((parseD(s)-today0())/864e5);}
+function shortD(s){var d=parseD(s);return MON[d.getMonth()]+' '+d.getDate();}
+function dueInfo(s){var n=days(s);
+  if(n<0)return{label:(-n)+'d late',cls:'late'};
+  if(n===0)return{label:'Today',cls:'now'};
+  if(n===1)return{label:'Tomorrow',cls:'now'};
+  if(n<=7)return{label:shortD(s),cls:'soon'};
+  return{label:shortD(s),cls:''};}
+function uid(){return 't'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);}
+function check(){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 12 12');
+  var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d','M2 6.5l2.8 2.8L10 3.5');
+  p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');s.appendChild(p);return s;}
+function setOpen(id){openId=id;showDone=false;try{if(id)sessionStorage.setItem('fb-open',id);else sessionStorage.removeItem('fb-open');}catch(e){}render();}
+
+/* saving */
+function setStatus(s){status=s;var el=document.getElementById('status');if(!el)return;el.setAttribute('data-s',s);
+  el.textContent={idle:'',saving:'Saving…',saved:'Saved',local:'Saved in this browser only',readonly:'Read-only view'}[s]||'';}
+function changed(){S.updatedAt=Date.now();try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}
+  setStatus('saving');clearTimeout(timer);timer=setTimeout(save,2500);render();}
+function buildDoc(){
+  var css=document.getElementById('css').textContent, js=document.getElementById('js').textContent;
+  var json=JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Faranak Task Board</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="'+FONT+'" rel="stylesheet"><style id="css">'+css+'</style></head><body><div id="app"></div><script id="state" type="application/json">'+json+'<\/script><script id="js">'+js+'<\/script></body></html>';
+}
+function save(){
+  var a=document.activeElement;
+  if(uploading||(a&&a.tagName==='INPUT')){timer=setTimeout(save,1500);return;}
+  if(!ns){if(nsAsked)setStatus('local');else timer=setTimeout(save,1500);return;}
+  try{sessionStorage.setItem('fb-scroll',String(window.scrollY));sessionStorage.setItem('fb-saved','1');}catch(e){}
+  ns.publish(buildDoc()).then(function(){setStatus('saved');},function(err){
+    var m=String((err&&(err.code||err.message))||'');
+    setStatus(/not_granted|not_writer/.test(m)?'readonly':(/conflict/.test(m)?'saved':'local'));});
+}
+function connect(tries){
+  if(!window.claude||!window.claude.use){if(tries>0)setTimeout(function(){connect(tries-1);},500);else nsAsked=true;return;}
+  window.claude.use('artifact').then(function(x){ns=x;nsAsked=true;},function(){nsAsked=true;});
+  window.claude.use('assets').then(function(x){assets=x;if(x&&openId)render();},function(){});
+  window.claude.use('desktop').then(function(d){
+    if(!d||!d.install||d.fs)return;
+    return d.install.state().then(function(st){
+      if(st==='available'){desktopBtn={label:'Install as desktop app',go:function(){d.install.request();}};render();}
+    });
+  }).catch(function(){});
+}
+
+function nextOf(list){
+  var open=list.filter(function(t){return !t.done;});
+  var best=null,bk=1e9;
+  open.forEach(function(t,i){var k=(t.due?days(t.due):(t.star?400:500))*1000+i;if(k<bk){bk=k;best=t;}});
+  return best;
+}
+function boxFor(t){
+  return h('button',{class:'box',role:'checkbox','aria-checked':t.done?'true':'false','aria-label':'Done: '+t.t,
+    onclick:function(){t.done=!t.done;changed();}},check());
+}
+
+/* full, editable row used inside an open area */
+function taskRow(t){
+  var li=h('li',{class:'task'+(t.done?' done':'')});
+  var text=h('span',{class:'ttext',text:t.t,title:'Click to edit',onclick:function(){
+    var inp=h('input',{class:'tedit',type:'text',value:t.t,'aria-label':'Edit task'});
+    var cancelled=false;
+    inp.addEventListener('keydown',function(ev){if(ev.key==='Enter')inp.blur();if(ev.key==='Escape'){cancelled=true;inp.blur();}});
+    inp.addEventListener('blur',function(){var v=inp.value.trim();if(!cancelled&&v&&v!==t.t){t.t=v;changed();}else render();});
+    li.replaceChild(inp,text);inp.focus();}});
+  var d=t.due?dueInfo(t.due):null;
+  var due=h('button',{class:'due '+(d?(t.done?'':d.cls):'none'),text:d?d.label:'+ date','aria-label':d?'Due '+shortD(t.due)+', change':'Add a due date',
+    onclick:function(){
+      var inp=h('input',{class:'dateedit',type:'date',value:t.due||'','aria-label':'Due date'});
+      inp.addEventListener('change',function(){t.due=inp.value||null;changed();});
+      inp.addEventListener('blur',function(){setTimeout(render,0);});
+      meta.replaceChild(inp,due);inp.focus();try{inp.showPicker();}catch(e){}}});
+  var del=h('button',{class:'ico','aria-label':'Delete task',title:'Delete',text:'✕',onclick:function(){
+    if(del.classList.contains('arm')){S.tasks=S.tasks.filter(function(x){return x!==t;});changed();}
+    else{del.classList.add('arm');del.textContent='Delete?';setTimeout(function(){del.classList.remove('arm');del.textContent='✕';},3000);}}});
+  var meta=h('span',{class:'meta'},due,del);
+  li.appendChild(boxFor(t));li.appendChild(text);li.appendChild(meta);
+  return li;
+}
+
+function filesBlock(a){
+  var mine=S.files.filter(function(f){return f.a===a.id;});
+  var pick=h('input',{type:'file',multiple:true,hidden:true,id:'pick-'+a.id,'aria-label':'Choose files for '+a.name});
+  pick.addEventListener('change',function(){
+    var list=Array.prototype.slice.call(pick.files||[]);if(!list.length||!assets)return;
+    uploading=true;uploadMsg='Uploading '+list.length+(list.length>1?' files…':' file…');render();
+    var failed=0;
+    list.reduce(function(p,file){return p.then(function(){
+      return assets.upload(file).then(function(r){S.files.push({id:r.id,a:a.id,name:file.name});},function(){failed++;});
+    });},Promise.resolve()).then(function(){
+      uploading=false;uploadMsg=failed?(failed+' could not be uploaded. Files must be PDF, image, video or text, under 20 MB.'):'';
+      if(failed<list.length)changed();else render();
+    });
+  });
+  return h('div',{class:'files'},
+    h('div',{class:'fhead'},h('span',{text:'Files'}),
+      assets?h('button',{class:'upload',text:'+ Add file',onclick:function(){pick.click();}}):null),
+    pick,
+    mine.map(function(f){
+      var del=h('button',{class:'ico','aria-label':'Remove file '+f.name,title:'Remove',text:'✕',onclick:function(){
+        if(del.classList.contains('arm')){S.files=S.files.filter(function(x){return x!==f;});if(assets)assets.delete(f.id).catch(function(){});changed();}
+        else{del.classList.add('arm');del.textContent='Remove?';setTimeout(function(){del.classList.remove('arm');del.textContent='✕';},3000);}}});
+      return h('div',{class:'file'},h('a',{href:'/_blob/'+encodeURIComponent(f.id),target:'_blank',rel:'noopener',text:f.name}),del);
+    }),
+    uploadMsg?h('div',{class:'hint',text:uploadMsg}):null,
+    (!mine.length&&!uploadMsg)?h('div',{class:'hint',text:assets?'Keep papers, drafts and forms for this area here.':'File upload is not available in this view.'}):null);
+}
+
+function areaRow(a){
+  var mine=S.tasks.filter(function(t){return t.a===a.id;});
+  var open=mine.filter(function(t){return !t.done;});
+  var done=mine.length-open.length;
+  var nx=nextOf(mine), isOpen=openId===a.id;
+  var d=nx&&nx.due?dueInfo(nx.due):null;
+  var next=nx?h('div',{class:'next'},boxFor(nx),h('span',{class:'ttext',text:nx.t}),d?h('span',{class:'due '+d.cls,text:d.label}):null)
+             :h('div',{class:'next alldone',text:'Nothing left here.'});
+  var rest=open.length-(nx?1:0);
+  var more=h('button',{class:'more','aria-expanded':isOpen?'true':'false','aria-controls':'body-'+a.id,
+    text:isOpen?'Close':(rest>0?'+'+rest+' more':'Open'),onclick:function(){setOpen(isOpen?null:a.id);}});
+  var row=h('section',{class:'row',style:'--c:var(--'+a.id+')'},
+    h('div',{class:'rhead'},h('div',{class:'name',text:a.name}),next,more));
+  if(!isOpen)return row;
+
+  var body=h('div',{class:'body',id:'body-'+a.id});
+  var groups=[''].concat(a.groups);
+  groups.forEach(function(g){
+    var rows=open.filter(function(t){return (t.g||'')===g||(g===''&&a.groups.indexOf(t.g)<0);});
+    if(!rows.length)return;
+    if(g)body.appendChild(h('div',{class:'glabel',text:g}));
+    body.appendChild(h('ul',{class:'tasks'},rows.map(taskRow)));
+  });
+  var inp=h('input',{id:'addinput',type:'text',placeholder:'Add a task, then press Enter','aria-label':'New task in '+a.name});
+  inp.addEventListener('keydown',function(ev){
+    if(ev.key==='Enter'){var v=inp.value.trim();if(v){S.tasks.push({id:uid(),a:a.id,g:'',t:v});changed();var el=document.getElementById('addinput');if(el)el.focus();}}});
+  body.appendChild(h('div',{class:'addrow'},inp));
+  if(done){
+    body.appendChild(h('button',{class:'sublink',text:showDone?'Hide finished':'Show '+done+' finished',onclick:function(){showDone=!showDone;render();}}));
+    if(showDone)body.appendChild(h('ul',{class:'tasks'},mine.filter(function(t){return t.done;}).map(taskRow)));
+  }
+  if(assets)body.appendChild(filesBlock(a));
+  row.appendChild(body);
+  return row;
+}
+
+function render(){
+  var app=document.getElementById('app'), now=new Date();
+  var head=h('header',{class:'top'},
+    h('div',null,h('h1',{text:'Faranak Task Board'}),
+      h('div',{class:'today',text:DAY[now.getDay()]+', '+MON[now.getMonth()]+' '+now.getDate()+' · one next step per area'})),
+    h('div',{class:'tools'},
+      h('span',{class:'status',id:'status','data-s':status,'aria-live':'polite'}),
+      desktopBtn?h('button',{class:'pill',text:desktopBtn.label,onclick:desktopBtn.go}):null));
+  var rows=h('div',{class:'rows'},S.areas.map(areaRow));
+  var foot=h('footer',{text:'Tick the box when a step is done and the next one takes its place. Open a row only when you want the full list. Changes are saved in this browser.'});
+  app.textContent='';app.appendChild(h('div',{class:'wrap'},head,rows,foot));
+  setStatus(status);
+}
+
+render();
+try{
+  var y=sessionStorage.getItem('fb-scroll');if(y){sessionStorage.removeItem('fb-scroll');window.scrollTo(0,+y);}
+  if(sessionStorage.getItem('fb-saved')){sessionStorage.removeItem('fb-saved');setStatus('saved');}
+}catch(e){}
+connect(20);
+})();
+</script></body></html>
